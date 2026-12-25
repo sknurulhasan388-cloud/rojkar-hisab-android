@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>রোজকার হিসাব — Daily Expense Tracker</title>
+  <style>
+    /* Design Tokens & Android Material-inspired Theme */
+    :root {
+      --bg: #f4f7f6;
+      --surface: #ffffff;
+      --surface-alt: #eef3f2;
+      --text: #102a27;
+      --text-muted: #526b68;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --primary-soft: #ccfbf1;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --success: #16a34a;
+      --border: #dce5e3;
+      --shadow: 0 6px 24px rgba(16, 42, 39, 0.08);
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1413;
+        --surface: #132120;
+        --surface-alt: #1b2e2c;
+        --text: #ecfdf5;
+        --text-muted: #94b0ac;
+        --primary: #2dd4bf;
+        --primary-dark: #14b8a6;
+        --primary-soft: rgba(45, 212, 191, 0.14);
+        --danger: #f87171;
+        --danger-soft: rgba(248, 113, 113, 0.16);
+        --success: #4ade80;
+        --border: #233a37;
+        --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Noto Sans Bengali", system-ui, -apple-system, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      overscroll-behavior-y: contain;
+    }
+
+    /* Mobile / Android App Frame */
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      min-height: 100vh;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      padding-bottom: 92px;
+    }
+
+    /* Top App Bar */
+    .topbar {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #ffffff;
+      padding: 20px 20px 64px;
+      border-bottom-left-radius: 28px;
+      border-bottom-right-radius: 28px;
+      box-shadow: var(--shadow);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .topbar {
+        background: linear-gradient(135deg, #0d4a46, #0f766e);
+      }
+    }
+
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .app-subtitle {
+      margin: 4px 0 0;
+      font-size: 0.78rem;
+      opacity: 0.9;
+    }
+
+    .month-picker {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #fff;
+      padding: 8px 11px;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      outline: none;
+      flex-shrink: 0;
+    }
+
+    .month-picker option {
+      color: #102a27;
+      background: #ffffff;
+    }
+
+    /* Summary Card overlapping Topbar */
+    .summary-card {
+      margin: -44px 16px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .summary-label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .summary-amount {
+      font-size: 2rem;
+      font-weight: 800;
+      margin: 4px 0 12px;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .mini-stat {
+      background: var(--surface-alt);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .mini-stat span {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .mini-stat strong {
+      font-size: 1rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Section Headers & Filters */
+    .section {
+      padding: 0 16px;
+      margin-bottom: 14px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .chip-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+
+    .chip-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: 0.15s ease;
+      font-family: inherit;
+    }
+
+    .chip.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    /* Expense List */
+    .expense-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .expense-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.1s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .expense-item.just-added {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+      animation: pulseAdded 0.6s ease;
+    }
+
+    @keyframes pulseAdded {
+      0% { transform: scale(0.97); opacity: 0.7; }
+      60% { transform: scale(1.015); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .expense-item:active {
+      transform: scale(0.99);
+    }
+
+    .expense-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .cat-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+
+    .expense-title {
+      font-weight: 700;
+      font-size: 0.94rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .expense-meta {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .expense-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .expense-amount {
+      font-weight: 800;
+      font-size: 0.98rem;
+      color: var(--danger);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .icon-btn {
+      border: none;
+      background: var(--danger-soft);
+      color: var(--danger);
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.92rem;
+      display: grid;
+      place-items: center;
+    }
+
+    /* Breakdown Card */
+    .breakdown-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .bar-row-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-track {
+      height: 9px;
+      background: var(--surface-alt);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 34px 18px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-lg);
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    /* Floating Action Button (Android FAB) */
+    .fab {
+      position: fixed;
+      right: max(18px, calc(50% - 212px));
+      bottom: 84px;
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      border: none;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 1.9rem;
+      line-height: 1;
+      box-shadow: 0 10px 24px rgba(15, 118, 110, 0.38);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      z-index: 20;
+    }
+
+    .fab:active {
+      transform: scale(0.95);
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 460px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 8px 6px 12px;
+      z-index: 15;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px;
+      font-family: inherit;
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
+    }
+
+    .nav-btn .nav-icon {
+      font-size: 1.15rem;
+    }
+
+    /* Modal / Bottom Sheet */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.52);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 40;
+    }
+
+    .backdrop.open {
+      display: flex;
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 460px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-top-left-radius: 26px;
+      border-top-right-radius: 26px;
+      padding: 20px 20px 28px;
+      box-shadow: var(--shadow);
+    }
+
+    .sheet h3 {
+      margin: 0 0 14px;
+      font-size: 1.08rem;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 12px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.96rem;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--primary);
+    }
+
+    .sheet-actions {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .btn {
+      padding: 13px;
+      border-radius: var(--radius-sm);
+      border: none;
+      font-weight: 700;
+      font-size: 0.95rem;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-ghost {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+      width: 100%;
+    }
+
+    /* Quick Share Import Card */
+    .share-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .share-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 156px;
+      transform: translateX(-50%) translateY(20px);
+      background: #102a27;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      max-width: calc(100% - 36px);
+      text-align: center;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.22s ease;
+      z-index: 60;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    .toast-undo {
+      border: none;
+      background: rgba(45, 212, 191, 0.22);
+      color: #5eead4;
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    .receipt-preview {
+      width: 100%;
+      max-height: 190px;
+      object-fit: contain;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      margin-bottom: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .chip.active,
+      .fab,
+      .btn-primary {
+        color: #06211e;
+      }
+
+      .btn-danger {
+        background: #dc2626;
+        color: #ffffff;
+      }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="topbar-row">
+        <div>
+          <h1 class="app-title">রোজকার হিসাব</h1>
+          <p class="app-subtitle">সম্পূর্ণ অফলাইন • শুধু এই ফোনেই সেভ</p>
+        </div>
+        <select id="monthSelect" class="month-picker" aria-label="মাস নির্বাচন করুন"></select>
+      </div>
+    </header>
+
+    <!-- Summary Card -->
+    <section class="summary-card" aria-label="মাসিক সারসংক্ষেপ">
+      <div class="summary-label">মোট খরচা (নির্বাচিত মাস)</div>
+      <div class="summary-amount" id="totalMonthAmount">₹0</div>
+      <div class="summary-grid">
+        <div class="mini-stat">
+          <span>আজকের খরচা</span>
+          <strong id="todayAmount">₹0</strong>
+        </div>
+        <div class="mini-stat">
+          <span>মোট এন্ট্রি</span>
+          <strong id="entryCount">0</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 1: Expenses -->
+    <main id="tab-expenses">
+      <section class="section">
+        <div class="chip-row" id="categoryChips"></div>
+      </section>
+      <section class="section">
+        <div class="section-header">
+          <h2 class="section-title">খরচের তালিকা</h2>
+          <input
+            type="search"
+            id="searchInput"
+            class="form-control"
+            placeholder="খুঁজুন (চা, বাস)..."
+            style="max-width: 175px; padding: 7px 11px; font-size: 0.82rem;"
+          />
+        </div>
+        <div class="expense-list" id="expenseList"></div>
+      </section>
+    </main>
+
+    <!-- Tab 2: Analytics -->
+    <section id="tab-analytics" class="section hidden">
+      <div class="section-header">
+        <h2 class="section-title">ক্যাটাগরি অনুযায়ী খরচা</h2>
+      </div>
+      <div class="breakdown-card" id="categoryBreakdown"></div>
+    </section>
+
+    <!-- Tab 3: Backup & Settings -->
+    <section id="tab-settings" class="section hidden">
+      <div class="breakdown-card" style="margin-bottom:12px;">
+        <h2 class="section-title" style="margin:0;">UPI / Payment Share Import</h2>
+        <p style="margin:0; font-size:0.84rem; color:var(--text-muted); line-height:1.45;">
+          GPay, PhonePe, Paytm বা UPI অ্যাপ থেকে সরাসরি <b>Share → রোজকার হিসাব</b> সিলেক্ট করুন অথবা রিসিট/টেক্সট এখানে পেস্ট করুন।
+        </p>
+        <div class="share-box">
+          <textarea
+            id="shareTextInput"
+            class="form-control"
+            rows="3"
+            placeholder="যেমন: Paid ₹250 to Sharma Tea Stall via UPI Ref 635412..."
+          ></textarea>
+          <button type="button" class="btn btn-primary" id="parseShareBtn">টেক্সট থেকে যোগ করুন</button>
+        </div>
+      </div>
+
+      <div class="breakdown-card">
+        <h2 class="section-title" style="margin:0;">ডেটা ও অফলাইন ব্যাকআপ</h2>
+        <p style="margin:0; font-size:0.84rem; color:var(--text-muted); line-height:1.45;">
+          এই অ্যাপে কোনো ইন্টারনেট পারমিশন নেই। আপনার সব হিসাব শুধু এই ফোনেই সুরক্ষিত থাকে। প্রয়োজনে ফোনের মেমোরিতে CSV বা JSON ব্যাকআপ রাখতে পারেন।
+        </p>
+        <button type="button" class="btn btn-primary" id="exportCsvBtn">CSV এক্সপোর্ট করুন (Excel)</button>
+        <div class="share-row">
+          <button type="button" class="btn btn-secondary" id="exportJsonBtn">JSON ব্যাকআপ</button>
+          <button type="button" class="btn btn-secondary" id="importJsonBtn">JSON রিস্টোর</button>
+        </div>
+        <button type="button" class="btn btn-danger" id="clearAllBtn">সব ডেটা মুছে ফেলুন</button>
+      </div>
+    </section>
+
+    <!-- FAB -->
+    <button type="button" class="fab" id="openAddBtn" aria-label="নতুন খরচা যোগ করুন">+</button>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="নেভিগেশন">
+      <button type="button" class="nav-btn active" data-tab="expenses">
+        <span class="nav-icon">📋</span>
+        <span>হিসাব</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="analytics">
+        <span class="nav-icon">📊</span>
+        <span>রিপোর্ট</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="settings">
+        <span class="nav-icon">⚙️</span>
+        <span>ব্যাকআপ</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Add / Edit Expense Bottom Sheet -->
+  <div class="backdrop" id="addModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="sheet">
+      <h3 id="modalTitle">নতুন খরচা যোগ করুন</h3>
+      <img id="receiptPreview" class="receipt-preview hidden" alt="শেয়ার করা রিসিট" />
+      <form id="expenseForm">
+        <div class="form-group">
+          <label for="amountInput">টাকার পরিমাণ (₹)</label>
+          <input
+            type="number"
+            id="amountInput"
+            class="form-control"
+            min="0.01"
+            step="0.01"
+            inputmode="decimal"
+            required
+            placeholder="যেমন: 120"
+          />
+        </div>
+        <div class="form-group">
+          <label for="categoryInput">ক্যাটাগরি</label>
+          <select id="categoryInput" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label for="noteInput">বিবরণ / নোট</label>
+          <input
+            type="text"
+            id="noteInput"
+            class="form-control"
+            maxlength="80"
+            placeholder="যেমন: দুপুরের খাবার, অটো ভাড়া"
+          />
+        </div>
+        <div class="form-group">
+          <label for="dateInput">তারিখ</label>
+          <input type="date" id="dateInput" class="form-control" required />
+        </div>
+        <div class="sheet-actions">
+          <button type="button" class="btn btn-ghost" id="cancelModalBtn">বাতিল</button>
+          <button type="submit" class="btn btn-primary" id="saveExpenseBtn">সেভ করুন</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Hidden file input for browser fallback JSON restore -->
+  <input type="file" id="jsonFileInput" accept="application/json,.json" class="hidden" />
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEY = "rojkar_hisab_expenses_v1";
+      const hasNativeBridge = typeof window.AndroidBridge === "object" && window.AndroidBridge !== null;
+
+      const CATEGORIES = [
+        { id: "food", label: "খাবার", icon: "🍛" },
+        { id: "transport", label: "যাতায়াত", icon: "🚌" },
+        { id: "groceries", label: "বাজার", icon: "🛒" },
+        { id: "bills", label: "বিল/রিচার্জ", icon: "💡" },
+        { id: "health", label: "স্বাস্থ্য", icon: "💊" },
+        { id: "shopping", label: "কেনাকাটা", icon: "🛍️" },
+        { id: "other", label: "অন্যান্য", icon: "📌" }
+      ];
+
+      // Helpers
+      function pad2(n) {
+        return String(n).padStart(2, "0");
+      }
+
+      // Local date key (safe for IST +05:30; avoids UTC drift from toISOString)
+      function getTodayKey() {
+        const d = new Date();
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      }
+
+      function getCurrentMonthKey() {
+        return getTodayKey().slice(0, 7);
+      }
+
+      function formatINR(value) {
+        const num = Number(value) || 0;
+        const isWhole = Math.abs(num - Math.round(num)) < 0.005;
+        return (
+          "₹" +
+          num.toLocaleString("en-IN", {
+            minimumFractionDigits: isWhole ? 0 : 2,
+            maximumFractionDigits: 2
+          })
+        );
+      }
+
+      function isValidExpense(item) {
+        return (
+          item &&
+          typeof item === "object" &&
+          Number.isFinite(Number(item.amount)) &&
+          Number(item.amount) > 0 &&
+          typeof item.date === "string" &&
+          /^\d{4}-\d{2}-\d{2}$/.test(item.date)
+        );
+      }
+
+      function normalizeExpense(item) {
+        const validCat = CATEGORIES.some((c) => c.id === item.category) ? item.category : "other";
+        const entry = {
+          id: typeof item.id === "string" && item.id ? item.id : "exp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+          amount: Math.round(Number(item.amount) * 100) / 100,
+          category: validCat,
+          note: String(item.note || "").trim().slice(0, 120),
+          date: item.date,
+          createdAt: Number(item.createdAt) || Date.now()
+        };
+        if (typeof item.txRef === "string" && item.txRef.trim()) {
+          entry.txRef = item.txRef.trim().slice(0, 64);
+        }
+        return entry;
+      }
+
+      function loadExpenses() {
+        let raw = "";
+        if (hasNativeBridge && typeof window.AndroidBridge.loadExpenses === "function") {
+          try {
+            raw = window.AndroidBridge.loadExpenses() || "";
+          } catch (_) {
+            raw = "";
+          }
+        }
+        if (!raw) {
+          try {
+            raw = localStorage.getItem(STORAGE_KEY) || "";
+          } catch (_) {
+            raw = "";
+          }
+        }
+        if (!raw) return [];
+        try {
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [];
+          return parsed.filter(isValidExpense).map(normalizeExpense);
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function saveExpenses() {
+        const serialized = JSON.stringify(expenses);
+        try {
+          localStorage.setItem(STORAGE_KEY, serialized);
+        } catch (_) {
+          // Ignore storage quota errors in restricted webviews
+        }
+        if (hasNativeBridge && typeof window.AndroidBridge.saveExpenses === "function") {
+          try {
+            window.AndroidBridge.saveExpenses(serialized);
+          } catch (_) {
+            // Ignore bridge error
+          }
+        }
+      }
+
+      function getCategoryMeta(catId) {
+        return CATEGORIES.find((c) => c.id === catId) || CATEGORIES[CATEGORIES.length - 1];
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      let toastTimer = null;
+      function showToast(message, undoCallback) {
+        toastEl.innerHTML = "";
+        const span = document.createElement("span");
+        span.textContent = message;
+        toastEl.appendChild(span);
+
+        let duration = 2500;
+        if (typeof undoCallback === "function") {
+          const undoBtn = document.createElement("button");
+          undoBtn.type = "button";
+          undoBtn.className = "toast-undo";
+          undoBtn.textContent = "বাতিল";
+          undoBtn.addEventListener("click", () => {
+            if (toastTimer) window.clearTimeout(toastTimer);
+            toastEl.classList.remove("show");
+            undoCallback();
+          });
+          toastEl.appendChild(undoBtn);
+          duration = 4500;
+        }
+
+        toastEl.classList.add("show");
+        if (toastTimer) window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => {
+          toastEl.classList.remove("show");
+        }, duration);
+      }
+
+      // State
+      let expenses = loadExpenses();
+      let selectedCategory = "all";
+      let selectedMonth = getCurrentMonthKey();
+      let searchQuery = "";
+      let activeTab = "expenses";
+      let editingExpenseId = null;
+      let justAddedId = null;
+      let justAddedTimer = null;
+
+      // DOM references
+      const monthSelect = document.getElementById("monthSelect");
+      const totalMonthAmount = document.getElementById("totalMonthAmount");
+      const todayAmount = document.getElementById("todayAmount");
+      const entryCount = document.getElementById("entryCount");
+      const categoryChips = document.getElementById("categoryChips");
+      const expenseList = document.getElementById("expenseList");
+      const categoryBreakdown = document.getElementById("categoryBreakdown");
+      const searchInput = document.getElementById("searchInput");
+
+      const addModal = document.getElementById("addModal");
+      const modalTitle = document.getElementById("modalTitle");
+      const receiptPreview = document.getElementById("receiptPreview");
+      const saveExpenseBtn = document.getElementById("saveExpenseBtn");
+      const openAddBtn = document.getElementById("openAddBtn");
+      const cancelModalBtn = document.getElementById("cancelModalBtn");
+      const expenseForm = document.getElementById("expenseForm");
+      const amountInput = document.getElementById("amountInput");
+      const categoryInput = document.getElementById("categoryInput");
+      const noteInput = document.getElementById("noteInput");
+      const dateInput = document.getElementById("dateInput");
+
+      const exportCsvBtn = document.getElementById("exportCsvBtn");
+      const exportJsonBtn = document.getElementById("exportJsonBtn");
+      const importJsonBtn = document.getElementById("importJsonBtn");
+      const jsonFileInput = document.getElementById("jsonFileInput");
+      const clearAllBtn = document.getElementById("clearAllBtn");
+      const shareTextInput = document.getElementById("shareTextInput");
+      const parseShareBtn = document.getElementById("parseShareBtn");
+      const toastEl = document.getElementById("toast");
+
+      const BENGALI_DIGITS = { "০": "0", "১": "1", "২": "2", "৩": "3", "৪": "4", "৫": "5", "৬": "6", "৭": "7", "৮": "8", "৯": "9" };
+      function toAsciiDigits(str) {
+        return String(str || "").replace(/[০-৯]/g, (ch) => BENGALI_DIGITS[ch] || ch);
+      }
+
+      /**
+       * UPI / PhonePe / GPay / Paytm / BHIM / Bank SMS parser.
+       * Extracts amount, merchant/note, UTR/txRef (for duplicate protection), and guesses category.
+       */
+      function parsePaymentShare(rawText) {
+        if (!rawText || typeof rawText !== "string") return null;
+        const original = rawText.trim();
+        if (!original) return null;
+
+        const text = toAsciiDigits(original);
+
+        // 1. Check upi://pay?pa=...&pn=...&am=120
+        let amount = NaN;
+        let upiPayee = "";
+        const upiMatch = text.match(/upi:\/\/pay\?[^\s]+/i);
+        if (upiMatch) {
+          try {
+            const params = new URLSearchParams(upiMatch[0].split("?")[1] || "");
+            const am = Number(params.get("am"));
+            if (Number.isFinite(am) && am > 0) amount = am;
+            upiPayee = params.get("pn") || params.get("pa") || "";
+          } catch (_) {
+            // Ignore malformed UPI URL
+          }
+        }
+
+        // 2. Extract UTR / UPI Ref / Transaction ID (for duplicate detection)
+        let txRef = "";
+        const refMatch =
+          text.match(/(?:utr|upi\s*ref(?:\s*no\.?)?|ref(?:\s*no\.?|\s*id)?|txn\s*id|transaction\s*id|google\s*transaction\s*id)\s*[:#-]?\s*([A-Z0-9]{8,24})/i) ||
+          text.match(/\b(T\d{14,24})\b/);
+        if (refMatch) {
+          txRef = refMatch[1].toUpperCase();
+        }
+
+        // 3. Extract amount across PhonePe / GPay / Paytm / BHIM / SMS / Bengali formats
+        if (!Number.isFinite(amount) || amount <= 0) {
+          const amountPatterns = [
+            // ₹250, Rs. 1,250.50, INR 80
+            /(?:₹|rs\.?|inr)\s*([0-9]{1,3}(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)/i,
+            // 250 ₹, 250 Rs, 250 INR, 250 টাকা
+            /\b([0-9]{1,3}(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)\s*(?:₹|rs\.?|inr|টাকা)/i,
+            // Amount: 250 / Paid 250 / Sent 250 / Debited by 250 / Payment of 250
+            /(?:amount|paid|sent|payment\s+of|debited(?:\s+by|\s+for|\s+with)?|transferred)\s*[:\-]?\s*(?:₹|rs\.?|inr)?\s*([0-9]{1,3}(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?|[0-9]{1,6}(?:\.[0-9]{1,2})?)\b/i
+          ];
+          for (const pat of amountPatterns) {
+            const m = text.match(pat);
+            if (m) {
+              const candidate = Number(m[1].replace(/,/g, ""));
+              // Guard against accidental 10-digit phone numbers / 12-digit UTRs matching amount
+              if (Number.isFinite(candidate) && candidate > 0 && candidate < 10000000) {
+                amount = candidate;
+                break;
+              }
+            }
+          }
+        }
+
+        // 4. Extract merchant / payee hint (supports multiline receipts like "Paid to\nSharma Tea Stall" and "To: Rapido Auto")
+        const toMatch =
+          text.match(/(?:paid\s+to|payment\s+to|sent\s+to|money\s+sent\s+to|transferred\s+to|merchant|payee|to\s+vpa)\s*[:\-\n]?\s*([a-zA-Z0-9\u0980-\u09FF .&@_'-]{2,48}?)(?=(?:\s+(?:via|on|using|from|ref|utr|upi|txn|transaction|was|completed|successful|for|rs\.?|inr)\b|\s*[.,;₹\n]|$))/i) ||
+          text.match(/(?:\bto\b|\bat\b)\s*[:\-]?\s*([a-zA-Z0-9\u0980-\u09FF .&@_'-]{2,40}?)(?=(?:\s+(?:via|on|using|from|ref|utr|upi|txn|transaction|for|rs\.?|inr)\b|\s*[.,;₹\n]|$))/i);
+
+        let noteBase = (upiPayee || (toMatch ? toMatch[1] : text.replace(/\s+/g, " ").slice(0, 50))).trim();
+        noteBase = noteBase
+          .replace(/\s*(?:on\s+google\s+pay|via\s+phonepe|via\s+paytm|via\s+gpay|via\s+bhim|via\s+upi|was\s+successful).*$/i, "")
+          .trim();
+
+        // 5. Guess category from keywords (use word boundaries for ASCII words to avoid e.g. 'vi' matching 'via')
+        const lower = text.toLowerCase();
+        let category = "other";
+        if (/\b(tea|chai|coffee|food|cafe|restaurant|swiggy|zomato|lunch|dinner|snacks|hotel|bakery|sweet|biryani|momo)\b|(খাবার|চা|টিফিন|মিষ্টি)/.test(lower)) {
+          category = "food";
+        } else if (/\b(auto|cab|uber|ola|rapido|metro|bus|train|irctc|petrol|diesel|fuel|hpcl|bpcl|iocl)\b|(ভাড়া|বাস|অটো|ট্রেন|পেট্রোল)/.test(lower)) {
+          category = "transport";
+        } else if (/\b(grocery|mart|supermarket|kirana|veg|vegetable|milk|dairy|blinkit|zepto|bigbasket|dmart|reliance\s*smart)\b|(বাজার|সবজি|দুধ|মুদি)/.test(lower)) {
+          category = "groceries";
+        } else if (/\b(recharge|bill|electricity|jio|airtel|vi|bsnl|broadband|wifi|gas|dth|postpaid|prepaid|cesc|wbsedcl)\b|(বিল|রিচার্জ|কারেন্ট|গ্যাস)/.test(lower)) {
+          category = "bills";
+        } else if (/\b(pharma|pharmacy|medical|hospital|doctor|clinic|medicine|apollo|1mg|netmeds|medplus)\b|(ঔষধ|ওষুধ|ডাক্তার|স্বাস্থ্য)/.test(lower)) {
+          category = "health";
+        } else if (/\b(amazon|flipkart|myntra|meesho|ajio|mall|cloth|clothes|shoe|shoes|shop|store|zudio|bata)\b|(কেনাকাটা|জামা|জুতো)/.test(lower)) {
+          category = "shopping";
+        }
+
+        return {
+          amount: Number.isFinite(amount) && amount > 0 ? Math.round(amount * 100) / 100 : null,
+          category,
+          note: noteBase ? `UPI: ${noteBase}`.slice(0, 80) : "UPI Payment",
+          txRef,
+          date: getTodayKey()
+        };
+      }
+
+      function addExpenseEntry({ amount, category, note, date, txRef }) {
+        const entry = normalizeExpense({
+          id: "exp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+          amount,
+          category,
+          note,
+          date: date || getTodayKey(),
+          txRef: txRef || "",
+          createdAt: Date.now()
+        });
+        expenses.push(entry);
+        selectedMonth = entry.date.slice(0, 7);
+        saveExpenses();
+        render();
+        return entry;
+      }
+
+      function highlightEntry(id) {
+        justAddedId = id;
+        if (justAddedTimer) window.clearTimeout(justAddedTimer);
+        render();
+        justAddedTimer = window.setTimeout(() => {
+          justAddedId = null;
+          const el = expenseList.querySelector(`.expense-item.just-added`);
+          if (el) el.classList.remove("just-added");
+        }, 2600);
+      }
+
+      function isDuplicateUpiEntry(parsed, finalAmount) {
+        const now = Date.now();
+        if (parsed && parsed.txRef) {
+          if (expenses.some((e) => e.txRef && e.txRef === parsed.txRef)) {
+            return true;
+          }
+        }
+        const today = getTodayKey();
+        const note = parsed ? parsed.note : "Shared UPI Payment";
+        return expenses.some(
+          (e) =>
+            e.date === today &&
+            Math.abs(Number(e.amount) - Number(finalAmount)) < 0.005 &&
+            (e.note || "") === note &&
+            now - (Number(e.createdAt) || 0) < 30000
+        );
+      }
+
+      function switchTab(tab) {
+        activeTab = tab;
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+        document.getElementById("tab-expenses").classList.toggle("hidden", tab !== "expenses");
+        document.getElementById("tab-analytics").classList.toggle("hidden", tab !== "analytics");
+        document.getElementById("tab-settings").classList.toggle("hidden", tab !== "settings");
+        openAddBtn.classList.toggle("hidden", tab !== "expenses");
+      }
+
+      function hideReceiptPreview() {
+        if (receiptPreview) {
+          receiptPreview.src = "";
+          receiptPreview.classList.add("hidden");
+        }
+      }
+
+      function openAddModal() {
+        editingExpenseId = null;
+        hideReceiptPreview();
+        modalTitle.textContent = "নতুন খরচা যোগ করুন";
+        saveExpenseBtn.textContent = "সেভ করুন";
+        dateInput.value = getTodayKey();
+        amountInput.value = "";
+        noteInput.value = "";
+        categoryInput.value = selectedCategory !== "all" ? selectedCategory : "food";
+        addModal.classList.add("open");
+        window.setTimeout(() => amountInput.focus(), 80);
+      }
+
+      function openEditModal(item) {
+        editingExpenseId = item.id;
+        hideReceiptPreview();
+        modalTitle.textContent = "খরচা আপডেট করুন";
+        saveExpenseBtn.textContent = "আপডেট করুন";
+        amountInput.value = String(item.amount);
+        categoryInput.value = item.category;
+        noteInput.value = item.note || "";
+        dateInput.value = item.date;
+        addModal.classList.add("open");
+      }
+
+      function closeModal() {
+        addModal.classList.remove("open");
+        editingExpenseId = null;
+        hideReceiptPreview();
+      }
+
+      function handleIncomingSharePayload(payloadText, explicitAmount, imageDataUrl) {
+        const parsed = parsePaymentShare(payloadText || "");
+        const finalAmount =
+          explicitAmount && Number(explicitAmount) > 0
+            ? Math.round(Number(explicitAmount) * 100) / 100
+            : parsed && parsed.amount;
+
+        // Always show main Expenses list with filters cleared so the user sees the result right away
+        switchTab("expenses");
+        selectedCategory = "all";
+        searchQuery = "";
+        if (searchInput) searchInput.value = "";
+
+        if (finalAmount && finalAmount > 0) {
+          if (isDuplicateUpiEntry(parsed, finalAmount)) {
+            render();
+            showToast("এই UPI পেমেন্টটি আগেই যোগ করা আছে");
+            return;
+          }
+          const added = addExpenseEntry({
+            amount: finalAmount,
+            category: parsed ? parsed.category : "other",
+            note: parsed ? parsed.note : "Shared UPI Payment",
+            date: getTodayKey(),
+            txRef: parsed ? parsed.txRef : ""
+          });
+          hideReceiptPreview();
+          closeModal();
+          highlightEntry(added.id);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          showToast(`${formatINR(finalAmount)} সরাসরি যোগ হয়েছে`, () => {
+            expenses = expenses.filter((e) => e.id !== added.id);
+            saveExpenses();
+            render();
+            showToast("এন্ট্রি বাতিল করা হয়েছে");
+          });
+          return;
+        }
+
+        // Fallback (e.g. PhonePe shared a pure screenshot image with no text): open modal with preview
+        editingExpenseId = null;
+        modalTitle.textContent = imageDataUrl ? "রিসিট দেখে টাকা লিখুন" : "নতুন খরচা যোগ করুন";
+        saveExpenseBtn.textContent = "সেভ করুন";
+        if (imageDataUrl && receiptPreview) {
+          receiptPreview.src = imageDataUrl;
+          receiptPreview.classList.remove("hidden");
+        } else {
+          hideReceiptPreview();
+        }
+        dateInput.value = getTodayKey();
+        amountInput.value = "";
+        categoryInput.value = parsed ? parsed.category : "other";
+        noteInput.value = parsed && payloadText ? parsed.note : (imageDataUrl ? "UPI Payment" : (payloadText || "").slice(0, 75));
+        addModal.classList.add("open");
+        window.setTimeout(() => amountInput.focus(), 100);
+        showToast(imageDataUrl ? "রিসিট ছবিতে টেক্সট নেই, শুধু টাকার অঙ্ক লিখুন" : "টাকার পরিমাণ নিশ্চিত করে সেভ করুন");
+      }
+
+      function checkShareParamsOnLoad() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const sharedText =
+            params.get("share") ||
+            params.get("text") ||
+            params.get("title") ||
+            params.get("url") ||
+            "";
+          const am = params.get("am") || params.get("amount");
+
+          if (sharedText || am) {
+            if (shareTextInput && sharedText) shareTextInput.value = sharedText;
+            handleIncomingSharePayload(sharedText, am);
+          }
+        } catch (err) {
+          console.error("Share param error:", err);
+        }
+      }
+
+      function applyImportedJson(rawJson) {
+        try {
+          const parsed = JSON.parse(rawJson);
+          if (!Array.isArray(parsed)) {
+            showToast("সঠিক JSON ব্যাকআপ ফাইল নয়");
+            return;
+          }
+          const valid = parsed.filter(isValidExpense).map(normalizeExpense);
+          if (!valid.length && parsed.length > 0) {
+            showToast("ফাইলে কোনো বৈধ এন্ট্রি পাওয়া যায়নি");
+            return;
+          }
+          const existingIds = new Set(expenses.map((e) => e.id));
+          let added = 0;
+          valid.forEach((item) => {
+            if (!existingIds.has(item.id)) {
+              expenses.push(item);
+              existingIds.add(item.id);
+              added += 1;
+            }
+          });
+          saveExpenses();
+          render();
+          showToast(added > 0 ? `${added} টি এন্ট্রি রিস্টোর হয়েছে` : "সব এন্ট্রি আগে থেকেই আছে");
+        } catch (_) {
+          showToast("JSON ফাইল পড়া যায়নি");
+        }
+      }
+
+      // Expose hooks for Android host (MainActivity)
+      window.onAndroidShare = function (sharedText) {
+        if (sharedText && String(sharedText).trim()) {
+          if (shareTextInput) shareTextInput.value = String(sharedText).trim();
+          handleIncomingSharePayload(String(sharedText));
+        }
+      };
+
+      window.onAndroidShareImage = function (dataUrl, captionText) {
+        const txt = captionText ? String(captionText).trim() : "";
+        if (shareTextInput && txt) shareTextInput.value = txt;
+        handleIncomingSharePayload(txt, null, dataUrl ? String(dataUrl) : null);
+      };
+
+      window.onAndroidJsonImported = function (rawJson) {
+        applyImportedJson(rawJson);
+      };
+
+      window.onAndroidMessage = function (msg) {
+        if (msg) showToast(String(msg));
+      };
+
+      window.onAndroidBackPressed = function () {
+        if (addModal.classList.contains("open")) {
+          closeModal();
+          return true;
+        }
+        if (activeTab !== "expenses") {
+          switchTab("expenses");
+          return true;
+        }
+        return false;
+      };
+
+      // Rendering
+      function populateCategorySelects() {
+        const currentCatVal = categoryInput.value;
+        categoryInput.innerHTML = CATEGORIES.map(
+          (c) => `<option value="${c.id}">${c.icon} ${c.label}</option>`
+        ).join("");
+        if (currentCatVal && CATEGORIES.some((c) => c.id === currentCatVal)) {
+          categoryInput.value = currentCatVal;
+        }
+
+        const chipsHtml = [
+          `<button type="button" class="chip ${selectedCategory === "all" ? "active" : ""}" data-cat="all">সব</button>`,
+          ...CATEGORIES.map(
+            (c) =>
+              `<button type="button" class="chip ${selectedCategory === c.id ? "active" : ""}" data-cat="${c.id}">${c.icon} ${c.label}</button>`
+          )
+        ].join("");
+        categoryChips.innerHTML = chipsHtml;
+      }
+
+      function populateMonthSelect() {
+        const monthSet = new Set([getCurrentMonthKey()]);
+        expenses.forEach((e) => {
+          if (e.date && e.date.length >= 7) monthSet.add(e.date.slice(0, 7));
+        });
+        const sortedMonths = Array.from(monthSet).sort().reverse();
+        if (!sortedMonths.includes(selectedMonth)) {
+          selectedMonth = sortedMonths[0];
+        }
+        monthSelect.innerHTML = sortedMonths
+          .map((m) => `<option value="${escapeHtml(m)}" ${m === selectedMonth ? "selected" : ""}>${escapeHtml(m)}</option>`)
+          .join("");
+      }
+
+      function render() {
+        populateMonthSelect();
+        populateCategorySelects();
+
+        const todayKey = getTodayKey();
+        const monthExpenses = expenses.filter((e) => e.date && e.date.startsWith(selectedMonth));
+
+        const monthTotal = monthExpenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+        const todayTotal = expenses
+          .filter((e) => e.date === todayKey)
+          .reduce((sum, e) => sum + Number(e.amount || 0), 0);
+
+        totalMonthAmount.textContent = formatINR(monthTotal);
+        todayAmount.textContent = formatINR(todayTotal);
+        entryCount.textContent = String(monthExpenses.length);
+
+        const filtered = monthExpenses
+          .filter((e) => (selectedCategory === "all" ? true : e.category === selectedCategory))
+          .filter((e) => {
+            if (!searchQuery) return true;
+            const cat = getCategoryMeta(e.category).label.toLowerCase();
+            const note = (e.note || "").toLowerCase();
+            return note.includes(searchQuery) || cat.includes(searchQuery);
+          })
+          .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || 0) - (a.createdAt || 0));
+
+        if (filtered.length === 0) {
+          expenseList.innerHTML = `<div class="empty-state">এই ফিল্টারে কোনো খরচা পাওয়া যায়নি।<br/>নিচের <b>+</b> বাটনে চাপুন।</div>`;
+        } else {
+          expenseList.innerHTML = filtered
+            .map((item) => {
+              const cat = getCategoryMeta(item.category);
+              const title = item.note && item.note.trim() ? item.note.trim() : cat.label;
+              const safeId = escapeHtml(item.id);
+              const highlightClass = item.id === justAddedId ? " just-added" : "";
+              return `
+                <div class="expense-item${highlightClass}" data-id="${safeId}">
+                  <div class="expense-left" data-edit-id="${safeId}">
+                    <div class="cat-badge">${cat.icon}</div>
+                    <div style="min-width:0;">
+                      <div class="expense-title">${escapeHtml(title)}</div>
+                      <div class="expense-meta">${escapeHtml(cat.label)} • ${escapeHtml(item.date)}</div>
+                    </div>
+                  </div>
+                  <div class="expense-right">
+                    <span class="expense-amount">${formatINR(item.amount)}</span>
+                    <button type="button" class="icon-btn delete-btn" data-id="${safeId}" aria-label="মুছে ফেলুন">🗑️</button>
+                  </div>
+                </div>
+              `;
+            })
+            .join("");
+        }
+
+        renderBreakdown(monthExpenses, monthTotal);
+      }
+
+      function renderBreakdown(monthExpenses, monthTotal) {
+        const totals = CATEGORIES.map((cat) => {
+          const sum = monthExpenses
+            .filter((e) => e.category === cat.id)
+            .reduce((acc, e) => acc + Number(e.amount || 0), 0);
+          return { ...cat, sum };
+        }).sort((a, b) => b.sum - a.sum);
+
+        categoryBreakdown.innerHTML = totals
+          .map((row) => {
+            const pct = monthTotal > 0 ? Math.round((row.sum / monthTotal) * 100) : 0;
+            return `
+              <div>
+                <div class="bar-row-top">
+                  <span>${row.icon} ${row.label} (${pct}%)</span>
+                  <span>${formatINR(row.sum)}</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill" style="width:${pct}%"></div>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      function downloadFallback(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      // Events
+      openAddBtn.addEventListener("click", openAddModal);
+      cancelModalBtn.addEventListener("click", closeModal);
+      addModal.addEventListener("click", (e) => {
+        if (e.target === addModal) closeModal();
+      });
+
+      expenseForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const amount = Number(amountInput.value);
+        if (!Number.isFinite(amount) || amount <= 0) {
+          showToast("সঠিক টাকার পরিমাণ লিখুন");
+          return;
+        }
+        const dateVal = dateInput.value || getTodayKey();
+        if (editingExpenseId) {
+          const idx = expenses.findIndex((item) => item.id === editingExpenseId);
+          if (idx !== -1) {
+            expenses[idx] = normalizeExpense({
+              ...expenses[idx],
+              amount,
+              category: categoryInput.value,
+              note: noteInput.value.trim(),
+              date: dateVal
+            });
+            selectedMonth = dateVal.slice(0, 7);
+            saveExpenses();
+            closeModal();
+            render();
+            showToast("খরচা আপডেট হয়েছে");
+            return;
+          }
+        }
+        addExpenseEntry({
+          amount,
+          category: categoryInput.value,
+          note: noteInput.value.trim(),
+          date: dateVal
+        });
+        closeModal();
+        showToast("খরচা সেভ হয়েছে");
+      });
+
+      expenseList.addEventListener("click", (e) => {
+        const deleteBtn = e.target.closest(".delete-btn");
+        if (deleteBtn) {
+          const id = deleteBtn.dataset.id;
+          expenses = expenses.filter((item) => item.id !== id);
+          saveExpenses();
+          render();
+          showToast("এন্ট্রি মুছে ফেলা হয়েছে");
+          return;
+        }
+        const editArea = e.target.closest("[data-edit-id]");
+        if (editArea) {
+          const id = editArea.dataset.editId;
+          const item = expenses.find((x) => x.id === id);
+          if (item) openEditModal(item);
+        }
+      });
+
+      categoryChips.addEventListener("click", (e) => {
+        const chip = e.target.closest(".chip");
+        if (!chip) return;
+        selectedCategory = chip.dataset.cat;
+        render();
+      });
+
+      monthSelect.addEventListener("change", (e) => {
+        selectedMonth = e.target.value;
+        render();
+      });
+
+      searchInput.addEventListener("input", (e) => {
+        searchQuery = e.target.value.trim().toLowerCase();
+        render();
+      });
+
+      if (parseShareBtn && shareTextInput) {
+        parseShareBtn.addEventListener("click", () => {
+          const txt = shareTextInput.value.trim();
+          if (!txt) {
+            showToast("শেয়ার করা টেক্সট বা UPI লিংক দিন");
+            return;
+          }
+          handleIncomingSharePayload(txt);
+          shareTextInput.value = "";
+        });
+      }
+
+      // Bottom tabs
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      // CSV Export (with UTF-8 BOM for Bengali support in Excel)
+      exportCsvBtn.addEventListener("click", () => {
+        if (!expenses.length) {
+          showToast("এক্সপোর্ট করার মতো ডেটা নেই");
+          return;
+        }
+        const header = "Date,Category,Note,Amount\n";
+        const rows = expenses
+          .slice()
+          .sort((a, b) => (b.date || "").localeCompare(a.date || ""))
+          .map((e) => {
+            const cat = `"${getCategoryMeta(e.category).label.replace(/"/g, '""')}"`;
+            const note = `"${String(e.note || "").replace(/"/g, '""')}"`;
+            return `${e.date},${cat},${note},${e.amount}`;
+          })
+          .join("\n");
+        const csvContent = "\uFEFF" + header + rows;
+        const filename = `rojkar-hisab-${getTodayKey()}.csv`;
+
+        if (hasNativeBridge && typeof window.AndroidBridge.exportCsv === "function") {
+          window.AndroidBridge.exportCsv(filename, csvContent);
+        } else {
+          downloadFallback(filename, csvContent, "text/csv;charset=utf-8;");
+          showToast("CSV ডাউনলোড শুরু হয়েছে");
+        }
+      });
+
+      // JSON Backup Export
+      exportJsonBtn.addEventListener("click", () => {
+        if (!expenses.length) {
+          showToast("ব্যাকআপ করার মতো ডেটা নেই");
+          return;
+        }
+        const jsonContent = JSON.stringify(expenses, null, 2);
+        const filename = `rojkar-hisab-backup-${getTodayKey()}.json`;
+
+        if (hasNativeBridge && typeof window.AndroidBridge.exportJson === "function") {
+          window.AndroidBridge.exportJson(filename, jsonContent);
+        } else {
+          downloadFallback(filename, jsonContent, "application/json;charset=utf-8;");
+          showToast("JSON ব্যাকআপ ডাউনলোড শুরু হয়েছে");
+        }
+      });
+
+      // JSON Backup Restore
+      importJsonBtn.addEventListener("click", () => {
+        if (hasNativeBridge && typeof window.AndroidBridge.importJson === "function") {
+          window.AndroidBridge.importJson();
+        } else {
+          jsonFileInput.value = "";
+          jsonFileInput.click();
+        }
+      });
+
+      jsonFileInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => applyImportedJson(String(reader.result || ""));
+        reader.readAsText(file, "utf-8");
+      });
+
+      // Clear All (two-tap confirmation)
+      let confirmClear = false;
+      clearAllBtn.addEventListener("click", () => {
+        if (!confirmClear) {
+          confirmClear = true;
+          clearAllBtn.textContent = "নিশ্চিত করতে আবার চাপুন";
+          showToast("আবার চাপলে সব ডেটা মুছে যাবে");
+          window.setTimeout(() => {
+            confirmClear = false;
+            clearAllBtn.textContent = "সব ডেটা মুছে ফেলুন";
+          }, 3500);
+          return;
+        }
+        expenses = [];
+        saveExpenses();
+        confirmClear = false;
+        clearAllBtn.textContent = "সব ডেটা মুছে ফেলুন";
+        render();
+        showToast("সব ডেটা মুছে ফেলা হয়েছে");
+      });
+
+      // Initial render
+      render();
+      checkShareParamsOnLoad();
+    })();
+  </script>
+</body>
+</html>
