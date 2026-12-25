@@ -2,9 +2,12 @@
 
 একটি সম্পূর্ণ অফলাইন (Zero-permission) Android দৈনন্দিন খরচার হিসাব অ্যাপ। আপনার সব ডেটা শুধু আপনার ফোনের ভেতরেই সেভ থাকে।
 
-## ডাউনলোড (APK)
-সর্বশেষ রিলিজ থেকে **`RojkarHisab-offline.apk`** ডাউনলোড করুন:
-- **Latest Release:** https://github.com/sknurulhasan388-cloud/rojkar-hisab-android/releases/latest/download/RojkarHisab-offline.apk
+## ডাউনলোড (APK) — ১ ক্লিকে সরাসরি ফোনে
+- **ডিরেক্ট ডাউনলোড লিংক:** https://github.com/sknurulhasan388-cloud/rojkar-hisab-android/raw/main/RojkarHisab-offline.apk
+- **ফাইল পেজ:** https://github.com/sknurulhasan388-cloud/rojkar-hisab-android/blob/main/RojkarHisab-offline.apk
+
+> ডাউনলোড হলে ফোনের **`Files` → `Download` → `RojkarHisab-offline.apk`** এ ট্যাপ করে ইনস্টল করুন।  
+> SHA-256: `2f259588335b1bef75dcf4e21979e40b8038f70fc901eba861bd7d4b8aaa8fc6`
 
 ## ফিচার
 - **১০০% অফলাইন:** কোনো `INTERNET` বা Storage পারমিশন নেই।

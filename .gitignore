@@ -3,4 +3,5 @@ dist/
 *.jks
 *.keystore
 *.apk
+!RojkarHisab-offline.apk
 .DS_Store
